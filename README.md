@@ -1,58 +1,112 @@
-# eopengrok.el [![MELPA](http://melpa.org/packages/eopengrok-badge.svg)](http://melpa.org/#/eopengrok)
+# eopengrok.el [![MELPA](https://melpa.org/packages/eopengrok-badge.svg)](https://melpa.org/#/eopengrok)
 
-opengrok interface for emacs
+Search source code from Emacs with [OpenGrok](https://github.com/oracle/opengrok):
+definitions, references, text, file names and commit history.
 
-## ScreenShot
+## Screenshots
 
-* fulltext
-<img align="center" src="https://raw.github.com/youngker/eopengrok.el/master/img/fulltext.png">
+Full text
 
-* history
-<img align="center" src="https://raw.github.com/youngker/eopengrok.el/master/img/history.png">
+<img src="https://raw.github.com/youngker/eopengrok.el/master/img/fulltext.png">
 
-* custom 1
-<img align="center" src="https://raw.github.com/youngker/eopengrok.el/master/img/custom1.png">
+History
 
-* custom 2
-<img align="center" src="https://raw.github.com/youngker/eopengrok.el/master/img/custom2.png">
+<img src="https://raw.github.com/youngker/eopengrok.el/master/img/history.png">
 
-## Installation
+Custom, with `-o path -h 17893086`
 
-It's available on [Melpa](https://melpa.org/):
+<img src="https://raw.github.com/youngker/eopengrok.el/master/img/custom1.png">
 
-    M-x package-install eopengrok
+Custom, with `-o date -p *java -f setpriority`
+
+<img src="https://raw.github.com/youngker/eopengrok.el/master/img/custom2.png">
 
 ## Requirements
 
-* [clj-opengrok](https://github.com/youngker/clj-opengrok) : download [here](https://github.com/youngker/clj-opengrok/releases)
+* Emacs 28.1
+* Java 21
+* Universal Ctags or Exuberant Ctags
+* curl and unzip
 
-You can add these lines to your init file.
+[clj-opengrok](https://github.com/youngker/clj-opengrok) is downloaded to
+`eopengrok/` in your `user-emacs-directory` when it is first needed.
+
+## Installation
+
+Install it from [MELPA](https://melpa.org/) with `M-x package-install RET eopengrok`,
+and add key bindings to your init file:
 
 ```elisp
-(require 'eopengrok)
-
-(define-key global-map (kbd "C-c s i") 'eopengrok-create-index)
-(define-key global-map (kbd "C-c s I") 'eopengrok-create-index-with-enable-projects)
-(define-key global-map (kbd "C-c s d") 'eopengrok-find-definition)
-(define-key global-map (kbd "C-c s f") 'eopengrok-find-file)
-(define-key global-map (kbd "C-c s s") 'eopengrok-find-reference)
-(define-key global-map (kbd "C-c s t") 'eopengrok-find-text)
-(define-key global-map (kbd "C-c s h") 'eopengrok-find-history)
-(define-key global-map (kbd "C-c s c") 'eopengrok-find-custom)
-(define-key global-map (kbd "C-c s b") 'eopengrok-resume)
+(global-set-key (kbd "C-c s i") #'eopengrok-create-index)
+(global-set-key (kbd "C-c s d") #'eopengrok-find-definition)
+(global-set-key (kbd "C-c s s") #'eopengrok-find-reference)
+(global-set-key (kbd "C-c s t") #'eopengrok-find-text)
+(global-set-key (kbd "C-c s f") #'eopengrok-find-file)
+(global-set-key (kbd "C-c s h") #'eopengrok-find-history)
+(global-set-key (kbd "C-c s c") #'eopengrok-find-custom)
+(global-set-key (kbd "C-c s b") #'eopengrok-resume)
 ```
 
-## Key bindings
+## Usage
+
+1. Run `eopengrok-create-index` in the root directory of a project. Run it again
+   to include later changes and commits.
+2. Search from any file of the project. The closest `.opengrok` directory in the
+   parent directories is used.
+
+Command | Searches
+--- | ---
+`eopengrok-find-definition` | definitions of a symbol
+`eopengrok-find-reference` | uses of a symbol
+`eopengrok-find-text` | any text
+`eopengrok-find-file` | file names
+`eopengrok-find-history` | commits
+`eopengrok-find-custom` | options of `clj-opengrok search`, e.g. `-f main -t c -o path`
+`eopengrok-resume` | shows the last results again
+
+Add `-R /path/to/project` to a custom search to search another project.
+
+### Queries
+
+OpenGrok matches whole words and ignores case in text and file names:
+
+Query | Finds
+--- | ---
+`main` | the word `main`, but not `domain`
+`mai*`, `*main*` | words starting with `mai` or containing `main`
+`"re-find"` | names with a dash, in text searches only
+`READ*` | files such as `README.md`, `READ` alone does not find them
+
+### Results
 
 Key | Function
---- | --------
-<kbd>n</kbd> | eopengrok-next-line
-<kbd>p</kbd> | eopengrok-previous-line
-<kbd>q</kbd> | eopengrok-quit
+--- | ---
+<kbd>n</kbd> | show the next result
+<kbd>p</kbd> | show the previous result
+<kbd>RET</kbd> | jump to the result, or to the commit with Magit
+<kbd>q</kbd> | quit
+
+## Server
+
+Searches go to a `clj-opengrok server` on 127.0.0.1, which avoids starting Java
+every time. The first search starts it unless one is already running, and it
+stops when Emacs exits. One server is enough for all projects. Use
+`eopengrok-start-server` and `eopengrok-stop-server` to control it yourself.
+
+## Customization
+
+Variable | Default | Description
+--- | --- | ---
+`eopengrok-program` | `nil` | your own `clj-opengrok` instead of the downloaded one
+`eopengrok-ignore-file-or-directory` | `nil` | replaces the files and directories ignored by default, e.g. `"out:*.o:*.jar"`
+`eopengrok-server-port` | `7878` | port of the server
+`eopengrok-abbreviate-filename` | `80` | length from which file names are abbreviated
+
+See `M-x customize-group RET eopengrok` for all of them, including the faces.
 
 ## License
 
-Copyright (C) 2023 Youngjoo Lee
+Copyright (C) 2026 Youngjoo Lee
 
 Author: Youngjoo Lee <youngker@gmail.com>
 
